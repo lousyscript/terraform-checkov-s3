@@ -1,3 +1,6 @@
+![checkov](https://github.com/lousyscript/terraform-checkov-s3/actions/workflows/checkov.yml/badge.svg)
+
+
 # Catching S3 Misconfigurations Before Deployment: Terraform + Checkov
 
 I rebuilt my public S3 bucket lab as Terraform code and scanned it with **Checkov** before deploying anything. The scanner caught the same mistakes I had made by hand in an earlier lab and later found in CloudTrail, this time before they could exist in AWS.
@@ -140,6 +143,18 @@ Screenshots:
 ## 6. A real error I hit
 The first `terraform apply` failed with `AccessDenied` on `s3:CreateBucket`: the lab user had no identity-based policy allowing S3 actions. I attached the S3 policy to the user and the second apply worked. The error names the exact action that was missing, which makes least-privilege problems easy to diagnose.
 
+## CI: Checkov on every push and pull request
+
+A GitHub Actions workflow runs Checkov on the Terraform in this repo. It has no AWS credentials, because it only reads the code.
+
+**Test:** I opened a pull request that added a bucket with all four Block Public Access settings off. The check failed with **11 failed checks**, and I closed the PR without merging.
+
+Screenshots: `screenshots/11-actions-pass.png`, `screenshots/12-actions-fail-log.png`, `screenshots/13-pr-checkov-fail.png`
+
+**What went wrong first:** my first test PR passed, because I had put `insecure.tf` inside `.github/workflows` instead of the repo root, so Checkov never scanned it. Testing the pipeline with a known-bad file is what exposed it. A green check only means the rules that ran passed.
+
+**Trade-offs:** the workflow pins Checkov to the version I tested (3.4.14) for reproducible results. The cost is that I have to bump it on purpose to get newer rules.
+
 ## 7. What I learned
 - A scanner can catch misconfigurations **before** deployment. The same mistakes took me a day to find by hand in CloudTrail.
 - Suppressing a check with a written reason is better than ignoring it.
@@ -148,6 +163,8 @@ The first `terraform apply` failed with `AccessDenied` on `s3:CreateBucket`: the
 - Rule IDs and the number of checks vary between Checkov versions, so I record the version I used (3.4.14).
 
 ## 8. Next steps
-- Run Checkov automatically on every push with **GitHub Actions**, and fail the build on a failed check
 - Add the VPC and IAM role labs as Terraform
+- Make the Checkov check mandatory for merges into `main`
 - Build the mini-CSPM in Python (boto3) to check the live account
+
+
