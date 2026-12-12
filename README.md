@@ -149,7 +149,12 @@ A GitHub Actions workflow runs Checkov on the Terraform in this repo. It has no 
 
 **Test:** I opened a pull request that added a bucket with all four Block Public Access settings off. The check failed with **11 failed checks**, and I closed the PR without merging.
 
-Screenshots: `screenshots/11-actions-pass.png`, `screenshots/12-actions-fail-log.png`, `screenshots/13-pr-checkov-fail.png`
+Screenshots:
+ ![Pipeline passing on main](screenshots/11-actions-pass.png)
+
+![Checkov log with 11 failed checks](screenshots/12-actions-fail-log.png)
+
+![Pull request blocked by the failing check](screenshots/13-pr-checkov-fail.png)
 
 **What went wrong first:** my first test PR passed, because I had put `insecure.tf` inside `.github/workflows` instead of the repo root, so Checkov never scanned it. Testing the pipeline with a known-bad file is what exposed it. A green check only means the rules that ran passed.
 
